@@ -1,0 +1,17 @@
+/intake/
+/catalog/*.json
+/catalog/*.tsv
+/catalog/notion-sync.md
+__pycache__/
+.DS_Store
+/node_modules/
+/dist/
+/.vercel/
+.env*
+!.env.example
+.vercel
+/media-assets/
+/cloud/generated-page.mjs
+/cloud/generated-catalog.mjs
+/.wrangler/
+.dev.vars*

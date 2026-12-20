@@ -1,0 +1,16 @@
+{
+  "name": "still-wallpaper-gallery",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "build": "node cloud/build.mjs",
+    "media:prepare": "node cloud/media.mjs --prepare",
+    "media:verify": "node cloud/media.mjs --verify"
+  },
+  "dependencies": {
+    "jose": "6.3.1"
+  }
+}

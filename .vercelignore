@@ -1,0 +1,10 @@
+intake/
+catalog/
+dist/
+node_modules/
+.env*
+media-assets/
+.wrangler/
+.dev.vars*
+cloud/generated-page.mjs
+cloud/generated-catalog.mjs

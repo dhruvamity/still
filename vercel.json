@@ -1,0 +1,52 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "outputDirectory": "dist",
+  "buildCommand": "npm run build",
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "/api/still?view=page"
+    },
+    {
+      "source": "/saved",
+      "destination": "/api/still?view=page"
+    },
+    {
+      "source": "/collections",
+      "destination": "/api/still?view=page"
+    },
+    {
+      "source": "/collection/:slug",
+      "destination": "/api/still?view=collection&file=:slug"
+    },
+    {
+      "source": "/collections/:slug",
+      "destination": "/api/still?view=collection&file=:slug"
+    },
+    {
+      "source": "/category/:slug",
+      "destination": "/api/still?view=category&file=:slug"
+    },
+    {
+      "source": "/wallpaper/:slug",
+      "destination": "/api/still?view=wallpaper&file=:slug"
+    },
+    {
+      "source": "/api/library",
+      "destination": "/api/still?view=library"
+    },
+    {
+      "source": "/originals/:file",
+      "destination": "/api/still?view=original&file=:file"
+    },
+    {
+      "source": "/posters/:file",
+      "destination": "/api/still?view=poster&file=:file"
+    },
+    {
+      "source": "/download/:file",
+      "destination": "/api/still?view=download&file=:file"
+    }
+  ]
+}

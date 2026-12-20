@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f7f5ef">
+<title>Still — Wallpaper archive</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/gallery.js" type="module"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to wallpapers</a>
+<header class="header">
+  <a href="/" class="wordmark">still<span>.</span></a>
+  <nav class="navigation" aria-label="Primary">
+    <a href="/" data-page="discover">Discover</a>
+    <a href="/collections" data-page="collections">Collections</a>
+    <a href="/saved" data-page="saved">Saved</a>
+  </nav>
+  <button class="icon-button" id="theme" type="button" aria-label="Toggle color theme"></button>
+</header>
+<main id="main">
+  <noscript><p>Enable JavaScript to browse and download wallpapers.</p></noscript>
+  <div class="intro">
+    <div><p class="eyebrow" id="eyebrow">The wallpaper archive</p><h1 id="heading">Discover</h1></div>
+    <div class="intro-side">
+      <div id="device" class="device" role="group" aria-label="Wallpaper device">
+        <button type="button" data-device="phone" aria-pressed="true">Phone</button>
+        <button type="button" data-device="desktop" aria-pressed="false">Desktop</button>
+      </div>
+      <p id="summary" aria-live="polite"></p>
+    </div>
+  </div>
+  <section id="controls" aria-label="Browse wallpapers">
+    <div id="categories" class="categories" aria-label="Categories"></div>
+    <div class="filters">
+      <label class="search"><span id="search-icon" aria-hidden="true"></span><input id="search" type="search" placeholder="Search wallpapers" aria-label="Search wallpapers"></label>
+      <select id="sort" aria-label="Sort wallpapers"><option value="curated">Curated</option><option value="latest">Latest</option><option value="size">Largest resolution</option></select>
+      <button id="pair-motion" class="quiet-button" type="button" hidden>Pause carousels</button>
+    </div>
+  </section>
+  <div id="gallery" class="gallery"></div>
+  <p id="empty" role="status" hidden></p>
+  <button id="more" class="secondary more" type="button" hidden>Load more</button>
+</main>
+<footer><span class="footer-mark">still.</span><p>Original-format wallpapers</p><a id="archive" target="_blank" rel="noreferrer" hidden>Notion archive ↗</a></footer>
+<dialog id="viewer" aria-labelledby="wall-title">
+  <div class="viewer-bar"><button class="icon-button" id="close" aria-label="Close wallpaper"></button><div class="viewer-actions"><button class="icon-button" id="previous" aria-label="Previous wallpaper"></button><button class="icon-button" id="next" aria-label="Next wallpaper"></button></div></div>
+  <div class="viewer-body">
+    <div id="stage" class="stage"><img id="original" alt=""><video id="motion-original" controls loop muted playsinline preload="metadata" hidden></video><button id="zoom" class="icon-button" aria-label="View at actual size" aria-pressed="false"></button></div>
+    <aside class="details">
+      <p class="eyebrow" id="wall-category"></p><h2 id="wall-title"></h2><p id="specs" class="specs"></p>
+      <div id="viewer-pair" class="device viewer-pair" role="group" aria-label="Screen version" hidden></div>
+      <div id="tags" class="tags"></div>
+      <a id="download" class="download">Download original <span aria-hidden="true">↓</span></a>
+      <div class="detail-actions"><button id="save" class="secondary" type="button">Save</button><button id="share" class="secondary" type="button">Copy link</button></div>
+      <a id="source" target="_blank" rel="noreferrer">View source on Threads ↗</a>
+      <div id="related" class="related"></div>
+    </aside>
+  </div>
+</dialog>
+</body>
+</html>
