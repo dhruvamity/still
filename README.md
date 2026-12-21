@@ -8,7 +8,7 @@ Use `GET /healthz` to check that the server can load the catalog. Run `python3 c
 
 Git ignores the originals, the catalog data, and local environment files. Back up the private catalog and originals when moving the gallery to another machine.
 
-Discover opens in Phone view. Desktop switches the gallery and collections to landscape originals. The Lock & Home collection includes source-confirmed companions on a single card with manual and automatic horizontal switching. The viewer has a separate original download for each version. Carousel playback can be paused and follows the browser's reduced-motion preference.
+Discover opens in Phone view. Desktop switches the gallery and collections to landscape originals. The Lock & Home collection includes source-confirmed companions on a single card. In the viewer, pairs auto-switch every six seconds. Choose Lock screen or Home screen to pause on a version, or choose Compare for both originals and their individual download links. Playback respects the browser's reduced-motion preference.
 
 - `catalog/artwork.tsv` holds editorial titles, categories and search tags.
 - `catalog/notion-attachments.json` lists the Notion attachments.

@@ -72,6 +72,7 @@ const getDevice = params => {
 };
 let currentDevice = getDevice(query);
 const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+const pairPreviewInterval = 6000;
 let autoplayPaused = readLocal('still-carousel-paused', false);
 let active = null;
 let visible = [];
@@ -102,6 +103,16 @@ function start({ wallpapers, collections, screenPairs = [], archiveUrl }) {
   const originals = new Map(wallpapers.map(item => [item.id, item]));
   const pairs = new Map(screenPairs.flatMap(pair => [[pair.lock, pair], [pair.home, pair]]));
   const activeCarousels = new Map();
+  const stage = byId('stage');
+  const pairControls = byId('viewer-pair');
+  const pairViews = [...pairControls.querySelectorAll('[data-pair-view]')];
+  const pairPlayback = byId('pair-playback');
+  const pairPreviews = byId('pair-previews');
+  const zoomButton = byId('zoom');
+  let viewedPair;
+  let comparePair = false;
+  let playPair = false;
+  let nextPairAt = 0;
   let galleryItems = [];
   let makeGalleryCard;
   let columnSpan;
@@ -147,7 +158,13 @@ function start({ wallpapers, collections, screenPairs = [], archiveUrl }) {
     motionButton.textContent = autoplayPaused ? 'Play carousels' : 'Pause carousels';
   }
 
-  motionPreference.addEventListener('change', syncMotionControl);
+  motionPreference.addEventListener('change', () => {
+    syncMotionControl();
+    if (motionPreference.matches && playPair) {
+      playPair = false;
+      syncPairPreview();
+    }
+  });
   motionButton.onclick = () => {
     autoplayPaused = !autoplayPaused;
     writeLocal('still-carousel-paused', autoplayPaused);
@@ -158,8 +175,18 @@ function start({ wallpapers, collections, screenPairs = [], archiveUrl }) {
     syncMotionControl();
   };
   window.setInterval(() => {
-    if (autoplayPaused || motionPreference.matches || document.hidden || viewer.open) return;
+    if (document.hidden) return;
     const time = performance.now();
+    if (viewer.open) {
+      if (playPair && time >= nextPairAt && !viewer.querySelector('.details :is(a, button):hover, .details:focus-within')) {
+        const version = active.id === viewedPair.lock ? 'home' : 'lock';
+        if (pairPreviews.querySelector('[data-version="' + version + '"] img').naturalWidth) {
+          openWallpaper(originals.get(viewedPair[version]));
+        }
+      }
+      return;
+    }
+    if (autoplayPaused || motionPreference.matches) return;
     for (const [card, state] of activeCarousels) {
       if (!state.inView || state.manuallySelected || card.matches(':hover, :focus-within') || state.nextAt > time) continue;
       state.select(1 - state.current, 'smooth');
@@ -398,29 +425,86 @@ function start({ wallpapers, collections, screenPairs = [], archiveUrl }) {
     return [context[index - 1], context[index + 1]];
   }
 
+  function pairPreview(pair, version, label) {
+    const item = originals.get(pair[version]);
+    const preview = make('figure', 'pair-preview');
+    preview.dataset.version = version;
+    const image = make('img');
+    image.alt = pair.title + ' — ' + label;
+    image.width = item.width;
+    image.height = item.height;
+    image.decoding = 'async';
+    const caption = make('figcaption');
+    caption.append(link('/download/' + item.filename, '', 'Download ' + label.toLowerCase() + ' ↓'));
+    preview.append(image, caption);
+    return preview;
+  }
+
+  function syncPairPreview() {
+    pairControls.hidden = !viewedPair;
+    pairPreviews.hidden = !viewedPair;
+    byId('download').hidden = comparePair;
+    zoomButton.hidden = comparePair || Boolean(active?.poster);
+    if (!viewedPair) return;
+
+    const version = active.id === viewedPair.lock ? 'lock' : 'home';
+    pairViews.forEach(button => {
+      button.setAttribute('aria-pressed', String(button.dataset.pairView === (comparePair ? 'compare' : version)));
+    });
+    pairPlayback.textContent = playPair ? 'Pause' : 'Play';
+    pairPlayback.setAttribute('aria-label', playPair ? 'Pause auto-switching' : 'Play auto-switching');
+    pairPreviews.classList.toggle('comparison', comparePair);
+    for (const preview of pairPreviews.children) {
+      preview.hidden = !comparePair && preview.dataset.version !== version;
+      preview.querySelector('figcaption').hidden = !comparePair;
+      const image = preview.querySelector('img');
+      // Keep the same two images mounted across switches to reuse the loaded originals.
+      if ((!preview.hidden || playPair) && !image.hasAttribute('src')) {
+        image.src = imageUrl(originals.get(viewedPair[preview.dataset.version]));
+      }
+    }
+    nextPairAt = performance.now() + pairPreviewInterval;
+  }
+
+  function setZoom(zoom) {
+    stage.classList.toggle('actual', zoom);
+    zoomButton.setAttribute('aria-pressed', String(zoom));
+    zoomButton.setAttribute('aria-label', zoom ? 'Fit wallpaper to screen' : 'View at actual size');
+  }
+
   function show(item) {
     if (!item) return;
     const wasOpen = viewer.open;
+    const pair = pairs.get(item.id);
+    const samePair = Boolean(pair && pair === viewedPair);
     active = item;
     if (!wasOpen) viewer.showModal();
-    viewer.scrollTop = 0;
-    byId('stage').classList.remove('actual');
-    byId('zoom').setAttribute('aria-pressed', 'false');
-    byId('zoom').setAttribute('aria-label', 'View at actual size');
+    if (!samePair) {
+      viewer.scrollTop = 0;
+      viewedPair = pair;
+      comparePair = false;
+      playPair = Boolean(pair) && !autoplayPaused && !motionPreference.matches;
+      pairPreviews.replaceChildren(...(pair ? [
+        pairPreview(pair, 'lock', 'Lock screen'),
+        pairPreview(pair, 'home', 'Home screen'),
+      ] : []));
+    }
+    setZoom(false);
     const image = byId('original');
     const motion = byId('motion-original');
-    byId('zoom').hidden = Boolean(item.poster);
-    image.hidden = Boolean(item.poster);
+    image.hidden = Boolean(pair || item.poster);
     motion.hidden = !item.poster;
+    if (image.hidden) image.removeAttribute('src');
     if (item.poster) {
-      image.removeAttribute('src');
       motion.setAttribute('aria-label', item.title);
       motion.poster = posterUrl(item);
       motion.src = imageUrl(item);
     } else {
       clearMotion();
-      image.alt = item.title;
-      image.src = imageUrl(item);
+      if (!pair) {
+        image.alt = item.title;
+        image.src = imageUrl(item);
+      }
     }
     document.title = item.title + ' — Still';
     byId('wall-title').textContent = item.title;
@@ -434,14 +518,7 @@ function start({ wallpapers, collections, screenPairs = [], archiveUrl }) {
     source.textContent = item.credit ? 'View original by ' + item.credit + ' ↗' : 'View source on Threads ↗';
     byId('share').textContent = 'Copy link';
     syncSave(byId('save'), item);
-    const pair = pairs.get(item.id);
-    const versions = byId('viewer-pair');
-    versions.hidden = !pair;
-    versions.replaceChildren(...(pair ? [['Lock screen', pair.lock], ['Home screen', pair.home]].map(([label, id]) => {
-      const anchor = link(wallpaperUrl(originals.get(id)), '', label);
-      if (id === item.id) anchor.setAttribute('aria-current', 'true');
-      return anchor;
-    }) : []));
+    syncPairPreview();
     const [previous, next] = findNeighbors(item);
     byId('previous').disabled = !previous;
     byId('next').disabled = !next;
@@ -478,6 +555,9 @@ function start({ wallpapers, collections, screenPairs = [], archiveUrl }) {
     if (hadViewer) {
       viewer.close();
       active = null;
+      viewedPair = undefined;
+      playPair = false;
+      pairPreviews.replaceChildren();
       byId('original').removeAttribute('src');
       clearMotion();
       if (lastLink?.isConnected) lastLink.focus({ preventScroll: true });
@@ -555,19 +635,46 @@ function start({ wallpapers, collections, screenPairs = [], archiveUrl }) {
   function go(direction) {
     if (!active) return;
     const item = findNeighbors(active)[direction];
-    if (item) openWallpaper(item);
+    if (!item) return;
+    if (viewedPair && pairs.get(item.id) === viewedPair) {
+      playPair = false;
+      comparePair = false;
+    }
+    openWallpaper(item);
   }
   byId('previous').onclick = () => go(0);
   byId('next').onclick = () => go(1);
   viewer.addEventListener('keydown', event => {
-    if (event.target === byId('motion-original') || byId('stage').classList.contains('actual')) return;
+    if (event.target === byId('motion-original') || stage.classList.contains('actual')) return;
     if (event.key === 'ArrowLeft') go(0);
     if (event.key === 'ArrowRight') go(1);
   });
-  byId('zoom').onclick = () => {
-    const zoom = byId('stage').classList.toggle('actual');
-    byId('zoom').setAttribute('aria-pressed', String(zoom));
-    byId('zoom').setAttribute('aria-label', zoom ? 'Fit wallpaper to screen' : 'View at actual size');
+  zoomButton.onclick = () => {
+    const zoom = !stage.classList.contains('actual');
+    setZoom(zoom);
+    if (zoom && playPair) {
+      playPair = false;
+      syncPairPreview();
+    }
+  };
+  for (const button of pairViews) {
+    button.onclick = () => {
+      const version = button.dataset.pairView;
+      playPair = false;
+      comparePair = version === 'compare';
+      if (comparePair) {
+        setZoom(false);
+        syncPairPreview();
+      } else {
+        openWallpaper(originals.get(viewedPair[version]));
+      }
+    };
+  }
+  pairPlayback.onclick = () => {
+    playPair = !playPair;
+    comparePair = false;
+    if (playPair) setZoom(false);
+    syncPairPreview();
   };
   byId('save').onclick = () => active && toggleSave(active);
   byId('share').onclick = async () => {

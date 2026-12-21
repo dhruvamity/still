@@ -48,10 +48,24 @@
 <dialog id="viewer" aria-labelledby="wall-title">
   <div class="viewer-bar"><button class="icon-button" id="close" aria-label="Close wallpaper"></button><div class="viewer-actions"><button class="icon-button" id="previous" aria-label="Previous wallpaper"></button><button class="icon-button" id="next" aria-label="Next wallpaper"></button></div></div>
   <div class="viewer-body">
-    <div id="stage" class="stage"><img id="original" alt=""><video id="motion-original" controls loop muted playsinline preload="metadata" hidden></video><button id="zoom" class="icon-button" aria-label="View at actual size" aria-pressed="false"></button></div>
+    <div class="viewer-media">
+      <div id="viewer-pair" class="viewer-pair" role="group" aria-label="Screen pair" hidden>
+        <div class="device" role="group" aria-label="Screen view">
+          <button type="button" data-pair-view="lock">Lock screen</button>
+          <button type="button" data-pair-view="home">Home screen</button>
+          <button type="button" data-pair-view="compare">Compare</button>
+        </div>
+        <button id="pair-playback" class="quiet-button" type="button"></button>
+      </div>
+      <div id="stage" class="stage">
+        <img id="original" alt="">
+        <video id="motion-original" controls loop muted playsinline preload="metadata" hidden></video>
+        <div id="pair-previews" class="pair-previews" hidden></div>
+        <button id="zoom" class="icon-button" aria-label="View at actual size" aria-pressed="false"></button>
+      </div>
+    </div>
     <aside class="details">
       <p class="eyebrow" id="wall-category"></p><h2 id="wall-title"></h2><p id="specs" class="specs"></p>
-      <div id="viewer-pair" class="device viewer-pair" role="group" aria-label="Screen version" hidden></div>
       <div id="tags" class="tags"></div>
       <a id="download" class="download">Download original <span aria-hidden="true">↓</span></a>
       <div class="detail-actions"><button id="save" class="secondary" type="button">Save</button><button id="share" class="secondary" type="button">Copy link</button></div>
