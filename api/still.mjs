@@ -1,13 +1,19 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
 import library from '../cloud/generated-catalog.mjs';
 import page from '../cloud/generated-page.mjs';
 import { mediaOrigin } from '../cloud/media-origin.mjs';
 import { signMedia } from '../cloud/signing.mjs';
 
-const digest = value => createHash('sha256').update(value).digest();
 const slug = value => value.toLowerCase().replaceAll(' & ', '-and-').replaceAll(' ', '-');
-const { wallpapers, collections } = library;
-const catalogBody = JSON.stringify({ ...library, archiveUrl: process.env.STILL_ARCHIVE_URL });
+const { wallpapers, collections, screenPairs = [] } = library;
+const catalogBody = JSON.stringify({
+  wallpapers: wallpapers.map(({
+    id, filename, title, category, tags, source, credit, width, height, bytes, format, orientation, index, poster,
+  }) => ({
+    id, filename, title, category, tags, source, credit, width, height, bytes, format, orientation, index, poster,
+  })),
+  collections: collections.map(({ id, title, assets }) => ({ id, title, assets })),
+  screenPairs: screenPairs.map(({ id, title, lock, home }) => ({ id, title, lock, home })),
+});
 const originals = new Set(wallpapers.map(item => item.filename));
 const posters = new Set(wallpapers.flatMap(item => item.poster ? [item.poster] : []));
 const routes = new Map([
@@ -31,18 +37,6 @@ export default async function handler(req, res) {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.setHeader('Allow', 'GET, HEAD');
     return send(req, res, 405, plain, 'Method not allowed');
-  }
-
-  const password = process.env.STILL_PASSWORD;
-  if (!password || password.length < 24) {
-    return send(req, res, 503, plain, 'Still is awaiting access configuration.');
-  }
-
-  const authorization = req.headers.authorization;
-  const expected = 'Basic ' + Buffer.from('still:' + password).toString('base64');
-  if (typeof authorization !== 'string' || !timingSafeEqual(digest(authorization), digest(expected))) {
-    res.setHeader('WWW-Authenticate', 'Basic realm="Still", charset="UTF-8"');
-    return send(req, res, 401, plain, 'Sign in to Still using the username still.');
   }
 
   try {
