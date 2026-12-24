@@ -101,15 +101,18 @@ for pair in pair_rows:
         raise ValueError(f"Repeated wallpaper in pair {pair['title']}")
     pair_source = pair.get('source')
     expected_source = pair_source or pair['post']
-    source_ids = {item['source'] if pair_source else item['source'].split('/post/')[-1]
-                  for item in (lock, home)}
-    if source_ids != {expected_source} or any(item['orientation'] != 'Portrait' for item in (lock, home)):
-        raise ValueError(f'Pair files must be portrait originals from {expected_source}')
+    reused_sources = pair.get('reusedSources', {})
+    for role, item in (('lock', lock), ('home', home)):
+        actual_source = item['source'] if pair_source else item['source'].split('/post/')[-1]
+        if actual_source != reused_sources.get(role, expected_source) or item['orientation'] != 'Portrait':
+            raise ValueError(f'Invalid portrait or source for {role} in {pair["title"]}')
     paired_indexes.update(indexes)
     screen_pair = {'id': pair.get('id', expected_source), 'title': pair['title'],
                    'lock': lock['id'], 'home': home['id']}
     if pair_source:
         screen_pair['source'] = pair_source
+    if reused_sources:
+        screen_pair['reusedSources'] = reused_sources
     screen_pairs.append(screen_pair)
 collections = [
     {'id': title.lower().replace(' & ', '-and-').replace(' ', '-'), 'title': title,
@@ -125,6 +128,12 @@ if seasonal:
 if screen_pairs:
     collections.insert(0, {'id': 'lock-and-home', 'title': 'Lock & Home',
                            'assets': [pair[role] for pair in screen_pairs for role in ('lock', 'home')]})
+threads_collections = catalog / 'threads-collections.json'
+if threads_collections.exists():
+    for group in json.loads(threads_collections.read_text()):
+        members = list(dict.fromkeys(by_index[index] for index in group['indexes']))
+        if len(members) > 1:
+            collections.append({'id': group['id'], 'title': group['title'], 'assets': members})
 series = [
     ('beyond-earth', 'Beyond Earth', 'Infinite Horizons'),
     ('geometric-studies', 'Geometric Studies', 'Void Studies'),

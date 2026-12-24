@@ -41,10 +41,8 @@ for pair in library['screenPairs']:
         item = by_id[pair[version]]
         assert item['id'] not in seen, pair
         assert item['orientation'] == 'Portrait', pair
-        if 'source' in pair:
-            assert item['source'] == pair['source'], pair
-        else:
-            assert item['source'].split('/post/')[-1] == pair['id'], pair
+        actual_source = item['source'] if 'source' in pair else item['source'].split('/post/')[-1]
+        assert actual_source == pair.get('reusedSources', {}).get(version, pair.get('source', pair['id'])), pair
         seen.add(item['id'])
 collections = {group['id']: group for group in library['collections']}
 assert all(asset in by_id for group in collections.values() for asset in group['assets'])
